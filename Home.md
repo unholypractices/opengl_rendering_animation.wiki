@@ -295,3 +295,33 @@ void VAO::PushFacesIntoBuffer(const std::vector<Index>& indices) {
     facesUsed += indices.size() / 3;
 }
 ```
+
+### Our first triangle, finally
+
+Ok, we are done with the boilerplate code, believe it or not, we won't have to change this code for a while.<br>
+Now we need to define our points ((0.5, 0, 0), (0, 0.5, 0), (0, -0.5, 0)), identical to the example above.<br>
+Define the order in which we will connect our points, not too hard since we only have 3, make sure you connect them in a clockwise order, just like in the image above. (0, 1, 2).<br>
+
+And our shader programs, like I said they are very close to a normal C program.
+
+```Vertex Shader```
+```c
+#version 440 core
+
+layout(location = 0) in vec3 vertexPosition;
+
+void main(){
+    gl_Position = vec4(vertexPosition, 1.0);
+}
+```
+
+```Fragment Shader```
+```c
+#version 440 core
+
+out vec4 color;
+
+void main(){
+    color = vec4(0, 1, 0, 1);
+}
+```
