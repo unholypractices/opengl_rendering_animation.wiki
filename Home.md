@@ -426,4 +426,16 @@ Ok, as you may have observed, our screen coordinates go from (1, 1) to (-1, -1),
 Our objects will be in world space, using world coordinates, like, a cube at (0, 1, 3), a person at(-1, 0, 1), and so on, at some point we will have to convert the points that make up these models into screen coordinates, this is how 3D projection works.<br>
 
 For now I will leave some more links that hopefully can help you understand this process more!<br>
-[This one](https://www.scratchapixel.com/lessons/3d-basic-rendering/perspective-and-orthographic-projection-matrix/projection-matrix-introduction.html#:~:text=What%20are%20projection%20matrices%3F,3D%20point%20onto%20the%20canvas.), [and here](https://learnopengl.com/Getting-started/Coordinate-Systems)
+[This one](https://www.scratchapixel.com/lessons/3d-basic-rendering/perspective-and-orthographic-projection-matrix/projection-matrix-introduction.html#:~:text=What%20are%20projection%20matrices%3F,3D%20point%20onto%20the%20canvas.), [and here](https://learnopengl.com/Getting-started/Coordinate-Systems).
+
+Ok now let's lay down the basics, what matrices we will need in order to transform our points in the way we want.<br>
+There are 3 major matrices, that everyone should know at least what they do, later own we will break these matrices down and understand them more in depth.<br>
+
+The ```Model``` matrix will hold transformation we make to our model, things like, move this more to the left, rotate by 20 degrees on the Y axis, scale by 1.2, and so on, basically when we move our object we will change this matrix!<br>
+
+The ```View``` matrix will hold information about where the camera is in the scene and in which direction it points to, when we want to move the camera, we change this matrix.<br>
+
+The ```Projection``` matrix will transform the points in screen space, such that the 3D(in our case) perspective works, this is doing the world to screen conversion we talked about!<br>
+
+Just as a heads up, the order in which we apply these matrices matters!!!<br>
+This is the normal order, first we transform our model (ModelMatrix * ourPoint), then we apply the View matrix (ViewMatrix * (ModelMatrix * ourPoint)) and at the very end we apply the world to screen transformation (ProjectionMatrix * (ViewMatrix * (ModelMatrix * ourPoint))).<br>
