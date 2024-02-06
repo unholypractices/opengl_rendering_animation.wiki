@@ -250,7 +250,7 @@ ShaderProgram OpenGL::CreateShaderProgram(const std::string& vertexShader, const
     result.id = glCreateProgram();
 
     glAttachShader(result.id, result.vShaderId);
-    glAttachShader(result.id, result.vShaderId);
+    glAttachShader(result.id, result.fShaderId);
     glLinkProgram(result.id);
 
     GLint programLinked;
