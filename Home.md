@@ -423,7 +423,7 @@ This should give you a green triangle, congrats!<br>
 Ok, as you may have observed, our screen coordinates go from (1, 1) to (-1, -1), these are ```Screen Coordinates```.<br>
 ![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/e8b22bbe-e52c-48c0-bae5-aeb56468b91e)
 
-Our objects will be in world space, using world coordinates, like, a cube at (0, 1, 3), a person at(-1, 0, 1), and so on, at some point we will have to convert the points that make up<br>
-these models into screen coordinates, this is how 3D projection works.
+Our objects will be in world space, using world coordinates, like, a cube at (0, 1, 3), a person at(-1, 0, 1), and so on, at some point we will have to convert the points that make up these models into screen coordinates, this is how 3D projection works.<br>
 
-H
+For now I will leave some more links that hopefully can help you understand this process more!<br>
+[This one](https://www.scratchapixel.com/lessons/3d-basic-rendering/perspective-and-orthographic-projection-matrix/projection-matrix-introduction.html#:~:text=What%20are%20projection%20matrices%3F,3D%20point%20onto%20the%20canvas.), [and here](https://learnopengl.com/Getting-started/Coordinate-Systems)
