@@ -438,4 +438,6 @@ The ```View``` matrix will hold information about where the camera is in the sce
 The ```Projection``` matrix will transform the points in screen space, such that the 3D(in our case) perspective works, this is doing the world to screen conversion we talked about!<br>
 
 Just as a heads up, the order in which we apply these matrices matters!!!<br>
-This is the normal order, first we transform our model (ModelMatrix * ourPoint), then we apply the View matrix (ViewMatrix * (ModelMatrix * ourPoint)) and at the very end we apply the world to screen transformation (ProjectionMatrix * (ViewMatrix * (ModelMatrix * ourPoint))).<br>
+This is the normal order, first we transform our model ```(ModelMatrix * ourPoint)```, then we apply the View matrix ```(ViewMatrix * (ModelMatrix * ourPoint))``` and at the very end we apply the world to screen transformation ```(ProjectionMatrix * (ViewMatrix * (ModelMatrix * ourPoint)))```.<br>
+
+Ok, ok, for now let's do the most basic transformation, we don't move the model, we don't move the camera, we only apply the projection!<br>
