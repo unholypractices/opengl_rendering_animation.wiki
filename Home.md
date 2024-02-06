@@ -125,6 +125,7 @@ struct VAO {
 };
 
 class OpenGL {
+public:
     static VAO CreateVertexArray(int numberOfVertices, int numberOfFaces);
     static void PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices);
     static void PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices);
@@ -196,6 +197,7 @@ struct ShaderProgram {
 };
 
 class OpenGL {
+public:
     static VAO CreateVertexArray(int numberOfVertices, int numberOfFaces);
     static void PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices);
     static void PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices);
