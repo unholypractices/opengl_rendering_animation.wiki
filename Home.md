@@ -122,13 +122,14 @@ struct VAO {
     BufferId ebo;
     int facesUsed;
     int verticesUsed;
+
+    void PushVerticesIntoBuffer(const std::vector<Vertex>& vertices);
+    void PushFacesIntoBuffer(const std::vector<Index>& indices);
 };
 
 class OpenGL {
 public:
     static VAO CreateVertexArray(int numberOfVertices, int numberOfFaces);
-    static void PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices);
-    static void PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices);
 };
 
 VAO OpenGL::CreateVertexArray(int numberOfVertices, int numberOfFaces) {
@@ -150,15 +151,15 @@ VAO OpenGL::CreateVertexArray(int numberOfVertices, int numberOfFaces) {
     return vao;
 }
 
-void OpenGL::PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices) {
-    glNamedBufferSubData(vao.vbo, sizeof(Vertex) * vao.verticesUsed, sizeof(Vertex) * vertices.size(), (void*)(vertices.data()));
-    vao.verticesUsed += vertices.size();
+void VAO::PushVerticesIntoBuffer(const std::vector<Vertex>& vertices) {
+    glNamedBufferSubData(vbo, sizeof(Vertex) * verticesUsed, sizeof(Vertex) * vertices.size(), (void*)(vertices.data()));
+    verticesUsed += vertices.size();
 }
 
-void OpenGL::PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices) {
-    int offset = sizeof(Index) * vao.facesUsed * 3;
-    glNamedBufferSubData(vao.vbo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
-    vao.facesUsed += indices.size() / 3;
+void VAO::PushFacesIntoBuffer(const std::vector<Index>& indices) {
+    int offset = sizeof(Index) * facesUsed * 3;
+    glNamedBufferSubData(vbo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
+    facesUsed += indices.size() / 3;
 }
 ```
 Not to go too much in detail, but here we are creating a VAO with its VBO and EBO, and creating some functions that can load data into those buffers.
@@ -188,6 +189,9 @@ struct VAO {
     GLId ebo;
     int facesUsed;
     int verticesUsed;
+
+    void PushVerticesIntoBuffer(const std::vector<Vertex>& vertices);
+    void PushFacesIntoBuffer(const std::vector<Index>& indices);
 };
 
 struct ShaderProgram {
@@ -199,8 +203,6 @@ struct ShaderProgram {
 class OpenGL {
 public:
     static VAO CreateVertexArray(int numberOfVertices, int numberOfFaces);
-    static void PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices);
-    static void PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices);
 
     static ShaderProgram CreateShaderProgram(const std::string& vertexShader, const std::string& fragmentShader);
     static GLId CompileShader(const std::string& source, GLenum type);
@@ -209,7 +211,7 @@ public:
 GLId OpenGL::CompileShader(const std::string& source, GLenum type) {
     GLId shaderId = glCreateShader(type);
 
-    const GLchar* src= source.c_str();
+    const GLchar* src = source.c_str();
 
     glShaderSource(shaderId, 1, &src, NULL);
     glCompileShader(shaderId);
@@ -250,5 +252,35 @@ ShaderProgram OpenGL::CreateShaderProgram(const std::string& vertexShader, const
     }
 
     return result;
+}
+
+VAO OpenGL::CreateVertexArray(int numberOfVertices, int numberOfFaces) {
+    VAO vao;
+    glGenVertexArrays(1, &vao.id);
+    glBindVertexArray(vao.id);
+
+    glGenBuffers(1, &vao.vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vao.vbo);
+    glBufferData(GL_ARRAY_BUFFER, numberOfVertices * sizeof(Vertex), NULL, GL_DYNAMIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, false, sizeof(Vertex), NULL);
+    glEnableVertexAttribArray(0);
+
+    glGenBuffers(1, &vao.ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vao.ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, numberOfFaces * 3 * sizeof(Index), NULL, GL_DYNAMIC_DRAW);
+
+    return vao;
+}
+
+void VAO::PushVerticesIntoBuffer(const std::vector<Vertex>& vertices) {
+    glNamedBufferSubData(vbo, sizeof(Vertex) * verticesUsed, sizeof(Vertex) * vertices.size(), (void*)(vertices.data()));
+    verticesUsed += vertices.size();
+}
+
+void VAO::PushFacesIntoBuffer(const std::vector<Index>& indices) {
+    int offset = sizeof(Index) * facesUsed * 3;
+    glNamedBufferSubData(vbo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
+    facesUsed += indices.size() / 3;
 }
 ```
