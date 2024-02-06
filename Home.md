@@ -160,3 +160,13 @@ void OpenGL::PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices) {
     vao.facesUsed += indices.size() / 3;
 }
 ```
+Not to go too much in detail, but here we are creating a VAO with its VBO and EBO, and creating some functions that can load data into those buffers.
+We will see how we use them shortly, but before we get to do that, we need to do some more setup.
+
+### Shaders
+
+Shaders are programs that run on our GPU, we are mainly interested in 2 types of shaders, a ```Vertex Shader``` and a ```Fragment Shader```.
+The Vertex Shader is a program we will write that will tell the GPU what to do with the vertices we send over(maybe offset them in a direction, think of water waves), and the Fragment Shader will decide how the faces should be colored.<br> This is a obviously a simplified explanation of what these are.<br>
+
+These shaders are written in a language similar to C!<br>
+We will write these shaders, load them, compile them and display any errors, these shaders will be linked to a Program Id, basically whenever we want to use these shaders we will bind this Program Id, much like how we do for the VAO, VBO and EBO situation!<br>
