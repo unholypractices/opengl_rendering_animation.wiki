@@ -85,7 +85,7 @@ We should have a red window opened now!
 
 Alright, pretty simple so far, let's kick it up a notch and finally get to render a triangle on our screen!
 
-### Our first triangle, and what VAOs, VBOs and EBOs are
+### VAOs, VBOs and EBOs
 
 I will oversimplify this A ALOT, but what we are trying to do is basically send data to the GPU and tell it how to draw it...that's it really<br>
 What are we sending? Well, mainly ```points``` that will be called from now on ```vertices``` that will have all sorts of details attached to them<br>
@@ -94,7 +94,7 @@ things like the position and color (for now).
 Ok, now we sort of know what we will send to the GPU now let's see how we will go about putting the data together and actually sending it!<br>
 For this we will use something called ```Vertex Array Object (VAO)``` which will be used in order to link multiple buffers together, these buffers, for us<br>
 are ```Vertex Buffer Objects(VBOs)``` and a ```Element Buffer Object(EBO)``` which I will explain in a second.
-Basically this is what we want!
+Basically this is what we want!<br>
 ![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/03e4f235-7dd5-4066-90bf-e853a3104006)
 
 Ok, ok, I will try to explain what we will use these for and then show you the code.
@@ -106,5 +106,57 @@ And we will put the order in which the vertices should be connected, in the ```E
 Since we will be using triangle based models(meaning that the faces of the model will be arranged in triangles), we will group 3 points at a time!<br>
 Alright, do you remember when I said we can have multiple things assigned to a vertex(one of the point we send)? In the above image we only sent a position, in the future we will send more stuff!<br>
 
+Ok let's actually implement this and we will fill in the blanks on the go.
 
+```cpp
+struct Vertex {
+    glm::vec3 position;
+};
 
+using Index = int;
+using BufferId = GLuint;
+
+struct VAO {
+    BufferId id;
+    BufferId vbo;
+    BufferId ebo;
+    int facesUsed;
+    int verticesUsed;
+};
+
+class OpenGL {
+    static VAO CreateVertexArray(int numberOfVertices, int numberOfFaces);
+    static void PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices);
+    static void PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices);
+};
+
+VAO OpenGL::CreateVertexArray(int numberOfVertices, int numberOfFaces) {
+    VAO vao;
+    glGenVertexArrays(1, &vao.id);
+    glBindVertexArray(vao.id);
+
+    glGenBuffers(1, &vao.vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vao.vbo);
+    glBufferData(GL_ARRAY_BUFFER, numberOfVertices * sizeof(Vertex) , NULL, GL_DYNAMIC_DRAW);
+
+    glVertexAttribPointer(0, 3, GL_FLOAT, false, sizeof(Vertex), NULL);
+    glEnableVertexAttribArray(0);
+
+    glGenBuffers(1, &vao.ebo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vao.ebo);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, numberOfFaces * 3 * sizeof(Index), NULL, GL_DYNAMIC_DRAW);
+
+    return vao;
+}
+
+void OpenGL::PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices) {
+    glNamedBufferSubData(vao.vbo, sizeof(Vertex) * vao.verticesUsed, sizeof(Vertex) * vertices.size(), (void*)(vertices.data()));
+    vao.verticesUsed += vertices.size();
+}
+
+void OpenGL::PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices) {
+    int offset = sizeof(Index) * vao.facesUsed * 3;
+    glNamedBufferSubData(vao.vbo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
+    vao.facesUsed += indices.size();
+}
+```
