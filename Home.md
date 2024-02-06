@@ -325,3 +325,95 @@ void main(){
     color = vec4(0, 1, 0, 1);
 }
 ```
+
+For now, we don't modify the vertex positions at all in the vertex shader, and in the fragment shader, we simply return the color green(r, g, b, a) so its (0, 1, 0, 1)<br>
+
+We also added this function in the OpenGL class, the thing that allows us to render our VAO.<br>
+
+```cpp
+void OpenGL::RenderVAO(const VAO& vao, const ShaderProgram& program, GLenum mode) {
+    glBindVertexArray(vao.id);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vao.ebo);
+    
+    glUseProgram(program.id);
+
+    glDrawElements(mode, vao.facesUsed * 3, GL_UNSIGNED_INT, NULL);
+}
+```
+
+And now, let's put it all together in our ```main``` function.<br>
+
+```cpp
+#define GLEW_STATIC
+#include "GL/glew.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include "opengl.hpp"
+
+int main() {
+    glfwInit();
+    int width = 1280;
+    int height = 768;
+    GLFWwindow* window = glfwCreateWindow(width, height, "Our Window Title", NULL, NULL);
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+
+    glewInit();
+
+    VAO mesh = OpenGL::CreateVertexArray(3, 1);
+
+    std::vector<Vertex> triangleVertices = {
+        { {0.5, 0,  0}  },
+        { {0,  0.5, 0}  },
+        { {0, -0.5, 0}  }
+    };
+
+    std::vector<Index> triangleFaces = {
+        0, 1, 2
+    };
+
+    mesh.PushVerticesIntoBuffer(triangleVertices);
+    mesh.PushFacesIntoBuffer(triangleFaces);
+
+    std::string vertexShader = R"(
+        #version 440 core
+
+        layout(location = 0) in vec3 vertexPosition;
+
+        void main(){
+            gl_Position = vec4(vertexPosition, 1.0);
+        }
+    )";
+
+    std::string fragmentShader = R"(
+        #version 440 core
+
+        out vec4 color;
+
+        void main(){
+            color = vec4(0, 1, 0, 1);
+        }
+    )";
+
+    ShaderProgram program = OpenGL::CreateShaderProgram(vertexShader, fragmentShader);
+
+    glClearColor(1, 0, 0, 1);
+    while (!glfwWindowShouldClose(window)) {
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        OpenGL::RenderVAO(mesh, program, GL_TRIANGLES);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+}
+```
+
+This should give you a green triangle, congrats!<br>
