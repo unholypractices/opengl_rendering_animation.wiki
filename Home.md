@@ -157,6 +157,6 @@ void OpenGL::PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices
 void OpenGL::PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices) {
     int offset = sizeof(Index) * vao.facesUsed * 3;
     glNamedBufferSubData(vao.vbo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
-    vao.facesUsed += indices.size();
+    vao.facesUsed += indices.size() / 3;
 }
 ```
