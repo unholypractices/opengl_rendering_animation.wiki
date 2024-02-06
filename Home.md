@@ -415,6 +415,7 @@ int main() {
     glfwTerminate();
 }
 ```
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/761344fb-cd3a-4bca-8f62-1e33cd1bf2d5)
 
 This should give you a green triangle, congrats!<br>
 
