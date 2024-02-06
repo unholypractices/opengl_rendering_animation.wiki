@@ -170,3 +170,83 @@ The Vertex Shader is a program we will write that will tell the GPU what to do w
 
 These shaders are written in a language similar to C!<br>
 We will write these shaders, load them, compile them and display any errors, these shaders will be linked to a Program Id, basically whenever we want to use these shaders we will bind this Program Id, much like how we do for the VAO, VBO and EBO situation!<br>
+
+Here is the code after adding support for shader compilation and linkage to our "shader program".
+```cpp
+
+struct Vertex {
+    glm::vec3 position;
+};
+
+using Index = int;
+using GLId = GLuint;
+
+struct VAO {
+    GLId id;
+    GLId vbo;
+    GLId ebo;
+    int facesUsed;
+    int verticesUsed;
+};
+
+struct ShaderProgram {
+    GLId id;
+    GLId vShaderId;
+    GLId fShaderId;
+};
+
+class OpenGL {
+    static VAO CreateVertexArray(int numberOfVertices, int numberOfFaces);
+    static void PushVerticesIntoBuffer(VAO vao, const std::vector<Vertex>& vertices);
+    static void PushFacesIntoBuffer(VAO vao, const std::vector<Index>& indices);
+
+    static ShaderProgram CreateShaderProgram(const std::string& vertexShader, const std::string& fragmentShader);
+    static GLId CompileShader(const std::string& source, GLenum type);
+};
+
+GLId OpenGL::CompileShader(const std::string& source, GLenum type) {
+    GLId shaderId = glCreateShader(type);
+
+    const GLchar* src= source.c_str();
+
+    glShaderSource(shaderId, 1, &src, NULL);
+    glCompileShader(shaderId);
+
+    GLint shaderStatus;
+    glGetShaderiv(shaderId, GL_COMPILE_STATUS, &shaderStatus);
+    if (shaderStatus != GL_TRUE) {
+        GLsizei logLength = 0;
+        GLchar message[1024];
+        glGetShaderInfoLog(shaderId, 1024, &logLength, message);
+        message[logLength] = 0;
+        printf("%s\n", message);
+        assert(false);
+    }
+
+    return shaderId;
+}
+
+ShaderProgram OpenGL::CreateShaderProgram(const std::string& vertexShader, const std::string& fragmentShader) {
+    ShaderProgram result;
+
+    result.vShaderId = CompileShader(vertexShader, GL_VERTEX_SHADER);
+    result.vShaderId = CompileShader(fragmentShader, GL_FRAGMENT_SHADER);
+
+    result.id = glCreateProgram();
+
+    glAttachShader(result.id, result.vShaderId);
+    glAttachShader(result.id, result.vShaderId);
+    glLinkProgram(result.id);
+
+    GLint programLinked;
+    glGetProgramiv(result.id, GL_LINK_STATUS, &programLinked);
+    if (programLinked != GL_TRUE) {
+        GLsizei logLength = 0;
+        GLchar message[1024];
+        glGetProgramInfoLog(result.id, 1024, &logLength, message);
+        printf("%*.s\n", logLength, message);
+    }
+
+    return result;
+}
+```
