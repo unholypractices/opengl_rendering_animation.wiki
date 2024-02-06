@@ -244,7 +244,7 @@ ShaderProgram OpenGL::CreateShaderProgram(const std::string& vertexShader, const
         GLsizei logLength = 0;
         GLchar message[1024];
         glGetProgramInfoLog(result.id, 1024, &logLength, message);
-        printf("%*.s\n", logLength, message);
+        std::cout << message << std::endl;
     }
 
     return result;
