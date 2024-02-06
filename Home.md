@@ -133,7 +133,7 @@ public:
 };
 
 VAO OpenGL::CreateVertexArray(int numberOfVertices, int numberOfFaces) {
-    VAO vao;
+    VAO vao = {};
     glGenVertexArrays(1, &vao.id);
     glBindVertexArray(vao.id);
 
@@ -158,7 +158,7 @@ void VAO::PushVerticesIntoBuffer(const std::vector<Vertex>& vertices) {
 
 void VAO::PushFacesIntoBuffer(const std::vector<Index>& indices) {
     int offset = sizeof(Index) * facesUsed * 3;
-    glNamedBufferSubData(vbo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
+    glNamedBufferSubData(ebo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
     facesUsed += indices.size() / 3;
 }
 ```
@@ -175,7 +175,6 @@ We will write these shaders, load them, compile them and display any errors, the
 
 Here is the code after adding support for shader compilation and linkage to our "shader program".
 ```cpp
-
 struct Vertex {
     glm::vec3 position;
 };
@@ -204,9 +203,21 @@ class OpenGL {
 public:
     static VAO CreateVertexArray(int numberOfVertices, int numberOfFaces);
 
+    static void RenderVAO(const VAO& vao, const ShaderProgram& program, GLenum mode);
+
     static ShaderProgram CreateShaderProgram(const std::string& vertexShader, const std::string& fragmentShader);
     static GLId CompileShader(const std::string& source, GLenum type);
 };
+
+void OpenGL::RenderVAO(const VAO& vao, const ShaderProgram& program, GLenum mode) {
+    glBindVertexArray(vao.id);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, vao.ebo);
+    
+    glUseProgram(program.id);
+
+    glDrawElements(mode, vao.facesUsed * 3, GL_UNSIGNED_INT, NULL);
+}
 
 GLId OpenGL::CompileShader(const std::string& source, GLenum type) {
     GLId shaderId = glCreateShader(type);
@@ -255,7 +266,7 @@ ShaderProgram OpenGL::CreateShaderProgram(const std::string& vertexShader, const
 }
 
 VAO OpenGL::CreateVertexArray(int numberOfVertices, int numberOfFaces) {
-    VAO vao;
+    VAO vao = {};
     glGenVertexArrays(1, &vao.id);
     glBindVertexArray(vao.id);
 
@@ -280,7 +291,7 @@ void VAO::PushVerticesIntoBuffer(const std::vector<Vertex>& vertices) {
 
 void VAO::PushFacesIntoBuffer(const std::vector<Index>& indices) {
     int offset = sizeof(Index) * facesUsed * 3;
-    glNamedBufferSubData(vbo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
+    glNamedBufferSubData(ebo, offset, indices.size() * sizeof(Index), (void*)(indices.data()));
     facesUsed += indices.size() / 3;
 }
 ```
