@@ -417,3 +417,13 @@ int main() {
 ```
 
 This should give you a green triangle, congrats!<br>
+
+### Going 3D
+
+Ok, as you may have observed, our screen coordinates go from (1, 1) to (-1, -1), these are ```Screen Coordinates```.<br>
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/e8b22bbe-e52c-48c0-bae5-aeb56468b91e)
+
+Our objects will be in world space, using world coordinates, like, a cube at (0, 1, 3), a person at(-1, 0, 1), and so on, at some point we will have to convert the points that make up<br>
+these models into screen coordinates, this is how 3D projection works.
+
+H
