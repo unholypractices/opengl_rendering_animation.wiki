@@ -234,7 +234,7 @@ ShaderProgram OpenGL::CreateShaderProgram(const std::string& vertexShader, const
     ShaderProgram result;
 
     result.vShaderId = CompileShader(vertexShader, GL_VERTEX_SHADER);
-    result.vShaderId = CompileShader(fragmentShader, GL_FRAGMENT_SHADER);
+    result.fShaderId = CompileShader(fragmentShader, GL_FRAGMENT_SHADER);
 
     result.id = glCreateProgram();
 
