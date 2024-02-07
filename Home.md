@@ -15,7 +15,7 @@ We will use the following libraries in order to get this working!
 * GLEW (we use this so we get full access to the OpenGL functions)
 * GLM (we use this so we won't need to implement all the math from scratch, really neat library!)
 * ASSIMP (we use this so we can import 3d models and animations, without the need to write our own parser!)
-* STB (we need stb_image.h in order to read texture)
+* STB (we need stb_image.h and stb_image_resize.h in order to read texture)
 
 ### Creating a window using ```GLFW```
 Here is the [Window Guide](https://www.glfw.org/docs/3.3/window_guide.html) form the GLFW website, but here is the summary:
