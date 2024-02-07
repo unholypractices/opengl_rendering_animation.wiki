@@ -441,4 +441,94 @@ The ```Projection``` matrix will transform the points in screen space, such that
 Just as a heads up, the order in which we apply these matrices matters!!!<br>
 This is the normal order, first we transform our model ```(ModelMatrix * ourPoint)```, then we apply the View matrix ```(ViewMatrix * (ModelMatrix * ourPoint))``` and at the very end we apply the world to screen transformation ```(ProjectionMatrix * (ViewMatrix * (ModelMatrix * ourPoint)))```.<br>
 
-Ok, ok, for now let's do the most basic transformation, we don't move the model, we don't move the camera, we only apply the projection!<br>
+Ok, ok, for now let's do the most basic transformation, we don't move the model transformation, we don't move the camera transformation, we only apply the projection!<br>
+
+Since we need to send matrices to the vertex shader, we have to use something called ```uniforms``` basically variables we can change at runtime in the shader.<br>
+So we can add this to our ```ShaderProgram``` class.<br>
+```cpp
+void ShaderProgram::SetUniformMatrix(const std::string& name, const glm::mat4& matrix) {
+    glUseProgram(id);
+    GLuint location = glGetUniformLocation(id, name.c_str());
+    glUniformMatrix4fv(location, 1, false, &matrix[0][0]);
+}
+```
+
+Here is the final code for having the perspective matrix applied:<br>
+```cpp
+#define GLEW_STATIC
+#include "GL/glew.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include "opengl.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+
+int main() {
+    glfwInit();
+    int width = 1280;
+    int height = 768;
+    GLFWwindow* window = glfwCreateWindow(width, height, "Our Window Title", NULL, NULL);
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+
+    glewInit();
+
+    VAO mesh = OpenGL::CreateVertexArray(3, 1);
+
+    std::vector<Vertex> triangleVertices = {
+        { {0.5, 0,  -1}  },
+        { {0,  0.5, -1}  },
+        { {0, -0.5, -1}  }
+    };
+
+    std::vector<Index> triangleFaces = {
+        0, 1, 2
+    };
+
+    mesh.PushVerticesIntoBuffer(triangleVertices);
+    mesh.PushFacesIntoBuffer(triangleFaces);
+
+    std::string vertexShader = R"(
+        #version 440 core
+
+        layout(location = 0) in vec3 vertexPosition;
+        
+        uniform mat4 projectionMatrix;
+
+        void main(){
+            gl_Position = projectionMatrix * vec4(vertexPosition, 1.0);
+        }
+    )";
+
+    std::string fragmentShader = R"(
+        #version 440 core
+
+        out vec4 color;
+
+        void main(){
+            color = vec4(0, 1, 0, 1);
+        }
+    )";
+
+    ShaderProgram program = OpenGL::CreateShaderProgram(vertexShader, fragmentShader);
+
+    glm::mat4 perspective = glm::perspective<float>(glm::radians(80.0), (float)width/(float)height, 0.01, 100000.0);
+
+    program.SetUniformMatrix("projectionMatrix", perspective);
+
+    glClearColor(1, 0, 0, 1);
+    while (!glfwWindowShouldClose(window)) {
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        OpenGL::RenderVAO(mesh, program, GL_TRIANGLES);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+}
+```
