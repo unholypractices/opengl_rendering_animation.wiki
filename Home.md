@@ -953,4 +953,117 @@ int main() {
 
 ### Importing a 3D model
 
+Alright, now we can put together everything we know so far and import a 3D model using ASSIMP, now there is a good amount of code we need, but the good part is that, the code is pretty straight forward, we can have multiple models in a single file, so we will join these in a single buffer, both their vertices and their faces, what we need to keep in mind is that the faces for other models will need to be offset by how the amount of vertices we previously loaded because they all start their index from 0, but those vertices won't necessarily start from 0 in our buffer.<br>
 
+For now this is our mesh loader header:<br>
+```cpp
+#pragma once
+
+#include "opengl.hpp"
+
+#include <assimp/cimport.h>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+
+#include "utility.hpp"
+
+class Mesh {
+public:
+	VAO vao;
+	GLId diffuseTexture;
+
+	Mesh() :vao(), diffuseTexture(-1) {}
+};
+
+struct Loader {
+	static Mesh LoadMesh(const std::string& path);
+	static void PushAllVerticesAndFacesIntoMesh(const aiScene* scene, Mesh* mesh, const std::vector<int>& vertexOffsets);
+	static void PopulateVertexOffsetsPerMesh(const aiScene* scene, std::vector<int>* offsets);
+	static int ComputeTotalVertices(const aiScene* scene);
+	static int ComputeTotalFaces(const aiScene* scene);
+};
+```
+
+And this is the implementation!(for now)<br>
+```cpp
+#include "model_importer.hpp"
+
+#include "opengl.hpp"
+
+#include <assimp/cimport.h>
+#include <assimp/scene.h>
+#include <assimp/postprocess.h>
+
+#include "utility.hpp"
+
+void Loader::PopulateVertexOffsetsPerMesh(const aiScene* scene, std::vector<int>* offsets) {
+	int offset = 0;
+
+	offsets->push_back(offset);
+	for (int i = 0; i < scene->mNumMeshes; ++i) {
+		offset += scene->mMeshes[i]->mNumVertices;
+
+		offsets->push_back(offset);
+	}
+}
+
+int Loader::ComputeTotalVertices(const aiScene* scene) {
+	int result = 0;
+	for (int i = 0; i < scene->mNumMeshes; ++i) {
+		result += scene->mMeshes[i]->mNumVertices;
+	}
+	return result;
+}
+
+int Loader::ComputeTotalFaces(const aiScene* scene) {
+	int result = 0;
+	for (int i = 0; i < scene->mNumMeshes; ++i) {
+		result += scene->mMeshes[i]->mNumFaces;
+	}
+	return result;
+}
+
+void Loader::PushAllVerticesAndFacesIntoMesh(const aiScene* scene, Mesh* mesh, const std::vector<int>& vertexOffsets) {
+	std::vector<Vertex> vertices;
+	std::vector<Index> faces;
+
+	for (int meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
+		aiMesh* sceneMesh = scene->mMeshes[meshIndex];
+
+		for (int v = 0; v < sceneMesh->mNumVertices; ++v) {
+			aiVector3D position = sceneMesh->mVertices[v];
+			aiVector3D uv = {};
+			if (sceneMesh->mTextureCoords[0]) {
+				uv = sceneMesh->mTextureCoords[0][v];
+			}
+
+			vertices.push_back(Vertex(Utility::ConvertAIv3ToGLMv3(position), Utility::ConvertAIv3ToGLMv3(uv)));
+		}
+
+		for (int f = 0; f < sceneMesh->mNumFaces; ++f) {
+			aiFace face = sceneMesh->mFaces[f];
+			assert(face.mNumIndices == 3);
+			faces.push_back(face.mIndices[0] + vertexOffsets[meshIndex]);
+			faces.push_back(face.mIndices[1] + vertexOffsets[meshIndex]);
+			faces.push_back(face.mIndices[2] + vertexOffsets[meshIndex]);
+		}
+	}
+
+	mesh->vao.PushVerticesIntoBuffer(vertices);
+	mesh->vao.PushFacesIntoBuffer(faces);
+}
+
+Mesh Loader::LoadMesh(const std::string& path) {
+	const aiScene* scene = aiImportFile(path.c_str(), aiProcess_Triangulate | aiProcess_FlipUVs);
+
+	std::vector<int> vertexOffsets;
+	Mesh result;
+
+	result.vao = OpenGL::CreateVertexArray(ComputeTotalVertices(scene), ComputeTotalFaces(scene));
+	PopulateVertexOffsetsPerMesh(scene, &vertexOffsets);
+
+	PushAllVerticesAndFacesIntoMesh(scene, &result, vertexOffsets);
+
+	return result;
+}
+```
