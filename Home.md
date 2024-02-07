@@ -532,3 +532,27 @@ int main() {
     glfwTerminate();
 }
 ```
+
+Now our triangle actually sits in a 3D space, the problem I have with this is that we had to move the triangle at -1 on the Z axis, and I usually like to have the camera by default looking at the positive Z direction, for this we have to include a camera into our scene, basically now we can add the ```view matrix```.
+
+We will use the glm::lookAt matrix, and we will tell it that our eye position is at (0, 0, -1), the center is at (0, 0, 0) and up is (0, 1, 0) since I want the Y axis to be up!<br>
+
+```cpp
+glm::mat4 camera = glm::lookAt(glm::vec3(0, 0, -1), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+program.SetUniformMatrix("viewMatrix", camera);
+```
+
+Our vertex shader looks like this now, only added one more matrix.<br>
+
+```c
+#version 440 core
+
+layout(location = 0) in vec3 vertexPosition;
+        
+uniform mat4 projectionMatrix;
+uniform mat4 viewMatrix;
+
+void main(){
+    gl_Position = projectionMatrix * viewMatrix * vec4(vertexPosition, 1.0);
+}
+```
