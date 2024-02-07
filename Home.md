@@ -556,3 +556,248 @@ void main(){
     gl_Position = projectionMatrix * viewMatrix * vec4(vertexPosition, 1.0);
 }
 ```
+
+Alright, now let's render a cube, I took the vertices and faces from [here](https://en.wikibooks.org/wiki/OpenGL_Programming/Modern_OpenGL_Tutorial_05), added a model matrix in order to move the cube around, and this is how the code looks like now!<br>
+
+```cpp
+#define GLEW_STATIC
+#include "GL/glew.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include "opengl.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+
+int main() {
+    glfwInit();
+    int width = 1280;
+    int height = 768;
+    GLFWwindow* window = glfwCreateWindow(width, height, "Our Window Title", NULL, NULL);
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+
+    glewInit();
+
+     std::vector<Vertex> cubeVertices = {
+         // front
+         {{ -1.0, -1.0,  1.0}},
+         {{1.0, -1.0,  1.0}},
+         {{1.0,  1.0,  1.0}},
+         {{-1.0,  1.0,  1.0}},
+         // back
+         {{-1.0, -1.0, -1.0}},
+         {{1.0, -1.0, -1.0}},
+         {{1.0,  1.0, -1.0}},
+         {{-1.0,  1.0, -1.0}}
+    };
+
+     std::vector<Index> cubeFaces = {
+         // front
+         0, 1, 2,
+         2, 3, 0,
+         // right
+         1, 5, 6,
+         6, 2, 1,
+         // back
+         7, 6, 5,
+         5, 4, 7,
+         // left
+         4, 0, 3,
+         3, 7, 4,
+         // bottom
+         4, 5, 1,
+         1, 0, 4,
+         // top
+         3, 2, 6,
+         6, 7, 3
+     };
+    VAO mesh = OpenGL::CreateVertexArray(cubeVertices.size(), cubeFaces.size());
+
+    mesh.PushVerticesIntoBuffer(cubeVertices);
+    mesh.PushFacesIntoBuffer(cubeFaces);
+
+    std::string vertexShader = R"(
+        #version 440 core
+
+        layout(location = 0) in vec3 vertexPosition;
+        
+        uniform mat4 projectionMatrix;
+        uniform mat4 viewMatrix;
+        uniform mat4 modelMatrix;
+
+        void main(){
+            gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(vertexPosition, 1.0);
+        }
+    )";
+
+    std::string fragmentShader = R"(
+        #version 440 core
+
+        out vec4 color;
+
+        void main(){
+            color = vec4(0, 1, 0, 1);
+        }
+    )";
+
+    ShaderProgram program = OpenGL::CreateShaderProgram(vertexShader, fragmentShader);
+
+    glm::mat4 perspective = glm::perspective<float>(glm::radians(80.0), (float)width/(float)height, 0.01, 100000.0);
+    glm::mat4 camera = glm::lookAt(glm::vec3(0, 0, -1), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+    glm::mat4 model = glm::mat4();
+
+    model = glm::translate(model, { 0, 0, 2 });
+
+    program.SetUniformMatrix("projectionMatrix", perspective);
+    program.SetUniformMatrix("viewMatrix", camera);
+
+    glClearColor(1, 0, 0, 1);
+    while (!glfwWindowShouldClose(window)) {
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        model = glm::rotate(model, glm::radians(10.0f), glm::vec3(0, 1, 0));
+        program.SetUniformMatrix("modelMatrix", model);
+
+        OpenGL::RenderVAO(mesh, program, GL_TRIANGLES);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+}
+```
+
+We should now see a fast rotating cube!<br>
+
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/c4ca84ba-57e6-4c44-bc6e-ce5ca1016009)
+
+Some changes to the vertex and fragment shader will give us a more colorful cube!<br>
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/ff570f64-13f3-4997-b170-b0d543a69f00)
+
+But uh oh, it seems the faces are not sorted properly, we can see through the model sometimes and back faces overlap the front ones, we need to enable depth testing so the GPU knows the order in which to render the faces!<br>
+
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/9c0f6ae4-819f-4a01-8f65-d79c62aeaa5f)
+
+This is the latest state of the code!<br>
+
+```cpp
+#define GLEW_STATIC
+#include "GL/glew.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include "opengl.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+
+int main() {
+    glfwInit();
+    int width = 1280;
+    int height = 768;
+    GLFWwindow* window = glfwCreateWindow(width, height, "Our Window Title", NULL, NULL);
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+
+    glewInit();
+
+     std::vector<Vertex> cubeVertices = {
+         // front
+         {{ -1.0, -1.0,  1.0}},
+         {{1.0, -1.0,  1.0}},
+         {{1.0,  1.0,  1.0}},
+         {{-1.0,  1.0,  1.0}},
+         // back
+         {{-1.0, -1.0, -1.0}},
+         {{1.0, -1.0, -1.0}},
+         {{1.0,  1.0, -1.0}},
+         {{-1.0,  1.0, -1.0}}
+    };
+
+     std::vector<Index> cubeFaces = {
+         // front
+         0, 1, 2,
+         2, 3, 0,
+         // right
+         1, 5, 6,
+         6, 2, 1,
+         // back
+         7, 6, 5,
+         5, 4, 7,
+         // left
+         4, 0, 3,
+         3, 7, 4,
+         // bottom
+         4, 5, 1,
+         1, 0, 4,
+         // top
+         3, 2, 6,
+         6, 7, 3
+     };
+    VAO mesh = OpenGL::CreateVertexArray(cubeVertices.size(), cubeFaces.size());
+
+    mesh.PushVerticesIntoBuffer(cubeVertices);
+    mesh.PushFacesIntoBuffer(cubeFaces);
+
+    std::string vertexShader = R"(
+        #version 440 core
+
+        layout(location = 0) in vec3 vertexPosition;
+        
+        uniform mat4 projectionMatrix;
+        uniform mat4 viewMatrix;
+        uniform mat4 modelMatrix;
+
+        out vec3 position;
+
+        void main(){
+            gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(vertexPosition, 1.0);
+            position = vertexPosition;
+        }
+    )";
+
+    std::string fragmentShader = R"(
+        #version 440 core
+
+        out vec4 color;
+
+        in vec3 position;
+
+        void main(){
+            color = vec4(position, 1);
+        }
+    )";
+
+    ShaderProgram program = OpenGL::CreateShaderProgram(vertexShader, fragmentShader);
+
+    glm::mat4 perspective = glm::perspective<float>(glm::radians(80.0), (float)width/(float)height, 0.01, 100000.0);
+    glm::mat4 camera = glm::lookAt(glm::vec3(0, 0, -1), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+    glm::mat4 model = glm::mat4();
+
+    model = glm::translate(model, { 0, 0, 2 });
+
+    program.SetUniformMatrix("projectionMatrix", perspective);
+    program.SetUniformMatrix("viewMatrix", camera);
+
+    glEnable(GL_DEPTH_TEST);
+    glClearColor(1, 0, 0, 1);
+    while (!glfwWindowShouldClose(window)) {
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        model = glm::rotate(model, glm::radians(1.0f), glm::vec3(0, 1, 0));
+        program.SetUniformMatrix("modelMatrix", model);
+
+        OpenGL::RenderVAO(mesh, program, GL_TRIANGLES);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+}
+```
