@@ -544,7 +544,7 @@ program.SetUniformMatrix("viewMatrix", camera);
 
 Our vertex shader looks like this now, only added one more matrix.<br>
 
-```c
+```glsl
 #version 440 core
 
 layout(location = 0) in vec3 vertexPosition;
