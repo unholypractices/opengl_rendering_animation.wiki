@@ -305,7 +305,7 @@ Define the order in which we will connect our points, not too hard since we only
 And our shader programs, like I said they are very close to a normal C program.
 
 ```Vertex Shader```
-```c
+```glsl
 #version 440 core
 
 layout(location = 0) in vec3 vertexPosition;
@@ -316,7 +316,7 @@ void main(){
 ```
 
 ```Fragment Shader```
-```c
+```glsl
 #version 440 core
 
 out vec4 color;
