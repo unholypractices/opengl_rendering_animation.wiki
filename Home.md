@@ -15,6 +15,7 @@ We will use the following libraries in order to get this working!
 * GLEW (we use this so we get full access to the OpenGL functions)
 * GLM (we use this so we won't need to implement all the math from scratch, really neat library!)
 * ASSIMP (we use this so we can import 3d models and animations, without the need to write our own parser!)
+* STB (we need stb_image.h in order to read texture)
 
 ### Creating a window using ```GLFW```
 Here is the [Window Guide](https://www.glfw.org/docs/3.3/window_guide.html) form the GLFW website, but here is the summary:
@@ -811,5 +812,145 @@ These range from 0 to 1!<br>
 ![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/14a7a7ee-ac5d-48f9-9d99-963a9c3c762c)
 
 Something like this, now lets add these UV coordinates as part of our vertex when we send it to the GPU! <br>
+
+Here is a rotating quad with a texture on it.<br>
+
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/c1580df3-edb9-4d94-ade3-e389393fd542)
+
+We added this function in order to load textures onto the GPU<br>
+```cpp
+GLId OpenGL::CreateTexture(const std::string& path) {
+    GLId textureId;
+
+    glGenTextures(1, &textureId);
+    glBindTexture(GL_TEXTURE_2D, textureId);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    int width, height, nrChannels;
+    unsigned char* data = stbi_load(path.c_str(), &width, &height, &nrChannels, 3);
+    if (data) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        stbi_image_free(data);
+    } else {
+        std::cout << "Failed to load texture" << std::endl;
+    }
+
+    return textureId;
+}
+```
+
+And this is the code in the main.<br>
+
+```cpp
+#define GLEW_STATIC
+#include "GL/glew.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include "opengl.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+
+int main() {
+    glfwInit();
+    int width = 1280;
+    int height = 768;
+    GLFWwindow* window = glfwCreateWindow(width, height, "Our Window Title", NULL, NULL);
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+
+    glewInit();
+
+    std::vector<Vertex> quadVertices = {
+        {{-1, 1, 1}, {0, 0}},
+        {{1,  1, 1}, {1, 0}},
+        {{1, -1, 1}, {1, 1}},
+        {{-1, -1, 1}, {0, 1}},
+    };
+
+    std::vector<Index> quadFaces = {
+        0, 1, 3,
+        1, 2, 3
+    };
+
+    VAO mesh = OpenGL::CreateVertexArray(quadVertices.size(), quadFaces.size());
+
+    mesh.PushVerticesIntoBuffer(quadVertices);
+    mesh.PushFacesIntoBuffer(quadFaces);
+
+    std::string vertexShader = R"(
+        #version 440 core
+
+        layout(location = 0) in vec3 vertexPosition;
+        layout(location = 1) in vec2 vertexUV;
+        
+        uniform mat4 projectionMatrix;
+        uniform mat4 viewMatrix;
+        uniform mat4 modelMatrix;
+
+        out vec2 fragUV;
+
+        void main(){
+            gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(vertexPosition, 1.0);
+            fragUV = vertexUV;
+        }
+    )";
+
+    std::string fragmentShader = R"(
+        #version 440 core
+
+        out vec4 color;
+
+        in vec2 fragUV;
+
+        uniform sampler2D image;
+
+        void main(){
+            color = texture(image, fragUV);
+        }
+    )";
+
+    ShaderProgram program = OpenGL::CreateShaderProgram(vertexShader, fragmentShader);
+
+    glm::mat4 perspective = glm::perspective<float>(glm::radians(80.0), (float)width/(float)height, 0.01, 100000.0);
+    glm::mat4 camera = glm::lookAt(glm::vec3(0, 0, -1), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+    glm::mat4 model = glm::mat4();
+
+    model = glm::translate(model, { 0, 0, 2 });
+
+    program.SetUniformMatrix("projectionMatrix", perspective);
+    program.SetUniformMatrix("viewMatrix", camera);
+
+    GLId woodTexture = OpenGL::CreateTexture("wood.png");
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, woodTexture);
+
+    glEnable(GL_DEPTH_TEST);
+    glClearColor(1, 0, 0, 1);
+    while (!glfwWindowShouldClose(window)) {
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        model = glm::rotate(model, glm::radians(1.0f), glm::vec3(0, 1, 0));
+        program.SetUniformMatrix("modelMatrix", model);
+
+        OpenGL::RenderVAO(mesh, program, GL_TRIANGLES);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+}
+```
+(Notice that we made changes in the fragment shader and we added some GL calls for the active texture and what texture we want to bind!)<br>
+
+### Importing a 3D model
 
 
