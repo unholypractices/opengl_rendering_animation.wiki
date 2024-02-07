@@ -801,3 +801,15 @@ int main() {
     glfwTerminate();
 }
 ```
+
+### Texturing
+
+We will send some data along with the position in order for us to know how to texture our faces!<br>
+This data consists of a set of coordinates, mapping a point onto a texture, these coordinates are called ```UV Coordinates```<br>
+These range from 0 to 1!<br>
+
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/14a7a7ee-ac5d-48f9-9d99-963a9c3c762c)
+
+Something like this, now lets add these UV coordinates as part of our vertex when we send it to the GPU! <br>
+
+
