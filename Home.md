@@ -1165,3 +1165,111 @@ int main() {
 
 ![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/443b8f48-3d57-43d9-b8e1-fce09d78faaa)
 Oops, well, we forgot to load the textures that come with the model.<br>
+
+Well, anyway, aperantly the obj didn't come with the material file for the red bulls cans above, so I downloaded a new model.<br>
+[From here](https://sketchfab.com/3d-models/gamepad-sony-dualshock-3-a7c82b41d2524ffeba28798b357daebd), chose the fbx one.<br>
+
+And made a few changes so I can have multiple meshes with multiple textures and everything still show up correctly, basically I created a opengl 2D texture array of size 1024x1024 each texture, and the array size is the amount of materials for now, and each mech will have one more component in their UVs which is the Z coordinate will be used to index in this array their texture.<br>
+
+I changed this, so it takes ```3``` instead of ```2``` components, and changed from a glm::vec2 to a glm::vec3 in the Vertex struct.<br>
+```cpp
+glVertexAttribPointer(1, 3, GL_FLOAT, false, sizeof(Vertex), (void*)offset);
+glEnableVertexAttribArray(1);
+```
+
+Here are the new functions so far!<br>
+```cpp
+void Loader::LoadMaterials(const aiScene* scene, Mesh* mesh) {
+	mesh->textureArrayId = OpenGL::CreateTextureArray(1024, 1024, scene->mNumMaterials);
+
+	for (int i = 0; i < scene->mNumMaterials; ++i) {
+		aiString path;
+
+		aiMaterial* material = scene->mMaterials[i];
+		aiString texture_file;
+		material->Get(AI_MATKEY_TEXTURE(aiTextureType_DIFFUSE, 0), texture_file);
+		if (auto texture = scene->GetEmbeddedTexture(texture_file.C_Str())) {
+			OpenGL::TextureArrayInsert(mesh->textureArrayId, (unsigned char*)texture->pcData, texture->mWidth, texture->mHeight, i, texture->mHeight == 0);
+		}
+		else {
+			OpenGL::TextureArrayInsert(mesh->textureArrayId, texture_file.C_Str(), i);
+		}
+	}
+}
+```
+
+And in the ```OpenGL``` class
+
+```cpp
+
+
+GLId OpenGL::CreateTextureArray(int width, int height, int size) {
+    GLId result;
+    glGenTextures(1, &result);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, result);
+
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, width, height, size, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    return result;
+}
+
+void OpenGL::TextureArrayInsert(GLId id, const std::string& path, int slot) {
+    int width, height, nrChannels;
+    unsigned char* data = stbi_load(path.c_str(), &width, &height, &nrChannels, 4);
+    TextureArrayInsert(id, data, width, height, slot, false);
+    stbi_image_free(data);
+}
+
+void OpenGL::TextureArrayInsert(GLId id, unsigned char* data, int width, int height, int slot, bool decodeFromMemory) {
+    glBindTexture(GL_TEXTURE_2D_ARRAY, id);
+    if (decodeFromMemory) {
+        int w, h, nrChannels;
+        unsigned char* decodedData = stbi_load_from_memory(data, width, &w, &h, &nrChannels, 4);
+
+        if (decodedData) {
+            unsigned char* resizedImageData = nullptr;
+            if (w > 1024 && h > 1024) {
+                resizedImageData = new unsigned char[1024 * 1024 * 4];
+
+                stbir_resize_uint8(decodedData, w, h, 0,
+                    resizedImageData, 1024, 1024, 0, 4);
+
+                if (resizedImageData) {
+                    stbi_image_free(decodedData);
+                    w = h = 1024;
+                    decodedData = resizedImageData;
+                }
+            }
+            std::cout << glGetError() << std::endl;
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, slot, w, h, 1, GL_RGBA, GL_UNSIGNED_BYTE, decodedData);
+            std::cout << glGetError() << std::endl;
+            stbi_image_free(decodedData);
+        }
+        else {
+            std::cout << "Failed to decode image from memory!" << std::endl;
+        }
+    }
+    else {
+        glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, slot, width, height, 1, GL_RGBA, GL_UNSIGNED_BYTE, data);
+    }
+}
+```
+
+Here is the new fragment shader!<br>
+
+```glsl
+#version 440 core
+
+out vec4 color;
+
+in vec3 fragUV;
+
+uniform sampler2DArray image;
+
+void main(){
+    color = texture(image, fragUV);
+}
+```
