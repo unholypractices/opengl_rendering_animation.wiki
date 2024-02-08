@@ -1273,3 +1273,100 @@ void main(){
     color = texture(image, fragUV);
 }
 ```
+
+This is our main now!<br>
+
+```cpp
+#define GLEW_STATIC
+#include "GL/glew.h"
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include "opengl.hpp"
+#include "model_importer.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+
+int main() {
+    glfwInit();
+    int width = 1280;
+    int height = 768;
+    GLFWwindow* window = glfwCreateWindow(width, height, "Our Window Title", NULL, NULL);
+    glfwMakeContextCurrent(window);
+    glfwSwapInterval(1);
+
+    glewInit();
+
+
+    std::string vertexShader = R"(
+        #version 440 core
+
+        layout(location = 0) in vec3 vertexPosition;
+        layout(location = 1) in vec3 vertexUV;
+        
+        uniform mat4 projectionMatrix;
+        uniform mat4 viewMatrix;
+        uniform mat4 modelMatrix;
+
+        out vec3 fragUV;
+
+        void main(){
+            gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(vertexPosition, 1.0);
+            fragUV = vertexUV;
+        }
+    )";
+
+    std::string fragmentShader = R"(
+        #version 440 core
+
+        out vec4 color;
+
+        in vec3 fragUV;
+
+        uniform sampler2DArray image;
+
+        void main(){
+            color = texture(image, fragUV);
+        }
+    )";
+
+    Mesh mesh = Loader::LoadMesh("GamePadExported.fbx");
+
+    ShaderProgram program = OpenGL::CreateShaderProgram(vertexShader, fragmentShader);
+
+    glm::mat4 perspective = glm::perspective<float>(glm::radians(80.0), (float)width/(float)height, 0.01, 100000.0);
+    glm::mat4 camera = glm::lookAt(glm::vec3(0, 0, -1), glm::vec3(0, 0, 0), glm::vec3(0, 1, 0));
+    glm::mat4 model = glm::mat4();
+
+    model = glm::translate(model, { 0, 0, 10 });
+    model = glm::scale(model, { 1, 1, 1 });
+
+    program.SetUniformMatrix("projectionMatrix", perspective);
+    program.SetUniformMatrix("viewMatrix", camera);
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, mesh.textureArrayId);
+    std::cout << glGetError() << std::endl;
+
+    glEnable(GL_DEPTH_TEST);
+    glClearColor(0.1, 0, 0, 1);
+    while (!glfwWindowShouldClose(window)) {
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+
+
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        model = glm::rotate(model, glm::radians(1.0f), glm::vec3(1, 1, 1));
+        program.SetUniformMatrix("modelMatrix", model);
+
+        OpenGL::RenderVAO(mesh.vao, program, GL_TRIANGLES);
+    }
+
+    glfwDestroyWindow(window);
+    glfwTerminate();
+}
+```
+
+Our result!<br>
+![image](https://github.com/unholypractices/opengl_rendering_animation/assets/159090494/3d2b6e4e-de87-43c1-9bf4-8ef6c514d41a)
